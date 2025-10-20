@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>EC01 - Gerenciamento de Alunos</title>
+</head>
+<body>
+  <h2>Estudo de Caso: Gerenciamento de Alunos (DevTech Academy)</h2>
+
+  <form id="studentForm">
+    <label>Nome: <input type="text" id="nome" required></label><br><br>
+    <label>Idade: <input type="number" id="idade" min="0" required></label><br><br>
+    <label>Curso:
+      <select id="curso" required>
+        <option value="">-- selecione --</option>
+        <option>JavaScript</option>
+        <option>Python</option>
+        <option>Java</option>
+      </select>
+    </label><br><br>
+    <label>Nota Final: <input type="number" id="notaFinal" min="0" max="10" step="0.1" required></label><br><br>
+    <button id="submitBtn" type="submit">Cadastrar</button>
+    <button id="cancelEditBtn" type="button" style="display:none">Cancelar edição</button>
+  </form>
+
+  <hr>
+
+  <h3>Lista de Alunos</h3>
+  <table border="1" id="studentsTable" cellpadding="6">
+    <thead>
+      <tr><th>Nome</th><th>Idade</th><th>Curso</th><th>Nota Final</th><th>Ações</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <hr>
+
+  <h3>Relatórios</h3>
+  <div id="reports">
+    <button id="btnAprovados">Listar aprovados (nota >= 7)</button>
+    <button id="btnMediaNotas">Média das notas</button>
+    <button id="btnMediaIdade">Média das idades</button>
+    <button id="btnOrdemAlfabetica">Nomes em ordem alfabética</button>
+    <button id="btnQuantPorCurso">Quantidade por curso</button>
+  </div>
+
+  <pre id="output" style="background:#f3f3f3;padding:10px;"></pre>
+
+<script>
+/* Classe Aluno (Exercício 2) */
+class Aluno {
+  constructor(nome, idade, curso, notaFinal) {
+    this.nome = nome;
+    this.idade = Number(idade);
+    this.curso = curso;
+    this.notaFinal = Number(notaFinal);
+  }
+
+  isAprovado() {
+    return this.notaFinal >= 7;
+  }
+
+  toString() {
+    return `${this.nome} | ${this.idade} anos | ${this.curso} | Nota: ${this.notaFinal}`;
+  }
+}
+
+/* Array em memória */
+let alunos = [];
+let editIndex = -1;
+
+/* Elementos DOM */
+const form = document.getElementById('studentForm');
+const nomeInput = document.getElementById('nome');
+const idadeInput = document.getElementById('idade');
+const cursoSelect = document.getElementById('curso');
+const notaInput = document.getElementById('notaFinal');
+const submitBtn = document.getElementById('submitBtn');
+const cancelEditBtn = document.getElementById('cancelEditBtn');
+const tableBody = document.querySelector('#studentsTable tbody');
+const output = document.getElementById('output');
+
+/* Função para renderizar tabela */
+const renderTable = () => {
+  tableBody.innerHTML = '';
+  alunos.forEach((aluno, index) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${aluno.nome}</td>
+      <td>${aluno.idade}</td>
+      <td>${aluno.curso}</td>
+      <td>${aluno.notaFinal}</td>
+      <td>
+        <button data-action="edit" data-index="${index}">Editar</button>
+        <button data-action="delete" data-index="${index}">Excluir</button>
+      </td>
+    `;
+    tableBody.appendChild(tr);
+  });
+};
+
+/* Adicionar ou atualizar aluno (evento submit) */
+form.addEventListener('submit', function(event) {
+  event.preventDefault();
+  const nome = nomeInput.value.trim();
+  const idade = idadeInput.value;
+  const curso = cursoSelect.value;
+  const notaFinal = notaInput.value;
+
+  if (!nome || !curso || notaFinal === '') {
+    alert('Preencha todos os campos.');
+    return;
+  }
+
+  if (editIndex === -1) {
+    // cadastrar (usar classe Aluno)
+    const novo = new Aluno(nome, idade, curso, notaFinal);
+    alunos.push(novo);
+    console.log('Aluno cadastrado:', novo.toString());
+    alert('Aluno cadastrado com sucesso!');
+  } else {
+    // editar
+    alunos[editIndex].nome = nome;
+    alunos[editIndex].idade = Number(idade);
+    alunos[editIndex].curso = curso;
+    alunos[editIndex].notaFinal = Number(notaFinal);
+    console.log('Aluno editado:', alunos[editIndex].toString());
+    alert('Aluno atualizado com sucesso!');
+    editIndex = -1;
+    submitBtn.textContent = 'Cadastrar';
+    cancelEditBtn.style.display = 'none';
+  }
+
+  form.reset();
+  renderTable();
+});
+
+/* Cancelar edição */
+cancelEditBtn.addEventListener('click', () => {
+  editIndex = -1;
+  form.reset();
+  submitBtn.textContent = 'Cadastrar';
+  cancelEditBtn.style.display = 'none';
+});
+
+/* Delegação de eventos para editar/excluir */
+tableBody.addEventListener('click', (e) => {
+  const btn = e.target;
+  const action = btn.dataset.action;
+  const index = btn.dataset.index ? Number(btn.dataset.index) : null;
+
+  if (action === 'edit') {
+    const aluno = alunos[index];
+    nomeInput.value = aluno.nome;
+    idadeInput.value = aluno.idade;
+    cursoSelect.value = aluno.curso;
+    notaInput.value = aluno.notaFinal;
+    editIndex = index;
+    submitBtn.textContent = 'Atualizar';
+    cancelEditBtn.style.display = 'inline';
+  } else if (action === 'delete') {
+    if (confirm('Deseja excluir este aluno?')) {
+      const removed = alunos.splice(index, 1)[0];
+      console.log('Aluno excluído:', removed.toString());
+      alert('Aluno excluído.');
+      renderTable();
+    }
+  }
+});
+
+/* Exercício 4: relatórios com filter, map, reduce, sort */
+/* Listar aprovados */
+document.getElementById('btnAprovados').addEventListener('click', () => {
+  const aprovados = alunos.filter(a => a.isAprovado());
+  output.textContent = 'Aprovados:\n' + (aprovados.length ? aprovados.map(a => a.toString()).join('\n') : 'Nenhum aprovado.');
+  console.log('Relatório: aprovados', aprovados);
+});
+
+/* Média das notas */
+document.getElementById('btnMediaNotas').addEventListener('click', () => {
+  if (alunos.length === 0) {
+    output.textContent = 'Nenhum aluno cadastrado.';
+    return;
+  }
+  const soma = alunos.map(a => a.notaFinal).reduce((acc, v) => acc + v, 0);
+  const media = soma / alunos.length;
+  output.textContent = `Média das notas: ${media.toFixed(2)}`;
+  console.log('Média das notas:', media);
+});
+
+/* Média das idades */
+document.getElementById('btnMediaIdade').addEventListener('click', () => {
+  if (alunos.length === 0) {
+    output.textContent = 'Nenhum aluno cadastrado.';
+    return;
+  }
+  const soma = alunos.map(a => a.idade).reduce((acc, v) => acc + v, 0);
+  const media = soma / alunos.length;
+  output.textContent = `Média das idades: ${media.toFixed(2)}`;
+  console.log('Média das idades:', media);
+});
+
+/* Nomes em ordem alfabética */
+document.getElementById('btnOrdemAlfabetica').addEventListener('click', () => {
+  const nomes = alunos.map(a => a.nome).slice().sort((x,y) => x.localeCompare(y));
+  output.textContent = 'Nomes em ordem alfabética:\n' + (nomes.length ? nomes.join('\n') : 'Nenhum aluno.');
+  console.log('Nomes ordenados:', nomes);
+});
+
+/* Quantidade por curso */
+document.getElementById('btnQuantPorCurso').addEventListener('click', () => {
+  const contagem = alunos.reduce((acc, a) => {
+    acc[a.curso] = (acc[a.curso] || 0) + 1;
+    return acc;
+  }, {});
+  output.textContent = 'Quantidade por curso:\n' + (Object.keys(contagem).length ? Object.entries(contagem).map(([c,q]) => `${c}: ${q}`).join('\n') : 'Nenhum aluno.');
+  console.log('Contagem por curso:', contagem);
+});
+
+/* Test data to validate functionality (can be removed) */
+const seed = [
+  new Aluno('Ana Silva', 22, 'JavaScript', 8.5),
+  new Aluno('Bruno Costa', 24, 'Python', 6.8),
+  new Aluno('Carla Souza', 20, 'Java', 9.0)
+];
+alunos = seed.slice();
+renderTable();
+
+</script>
+</body>
+</html>
